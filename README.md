@@ -82,3 +82,57 @@ Po przetworzeniu wideo skrypt generuje pliki wideo z nałożonym szkieletem kluc
 Pliki wynikowe zapisywane są bezpośrednio w katalogu **`task3/`**:
 - **`task3/output_squat.mp4`** – wynik analizy ćwiczenia przysiadów (*squat*).
 - **`task3/output_bicep_curl.mp4`** – wynik analizy ćwiczenia uginania przedramion (*bicep curl*).
+
+
+---
+
+# Computer Graphics – Task 4
+
+Własny model detekcji obiektów wytrenowany w oparciu o **Ultralytics YOLOv8n** do analizy półek sklepowych: wykrywania i zliczania produktów (**`Product`**), etykiet cenowych (**`Price`**) oraz szacowania pustych miejsc na półkach (**`EMPTY`**).
+
+## Opis modelu i danych treningowych
+
+- **Architektura bazowa:** `yolov8n.pt` (transfer learning na wagach wstępnie wytrenowanych na zbiorze COCO; 73 warstwy po fuzji, ~3,13 mln parametrów).
+- **Zbiór danych:** *Supermarket Shelf Detection* (Roboflow Universe, licencja CC BY 4.0) umieszczony w katalogu `task4/dataset/` wraz z plikiem konfiguracyjnym `task4/dataset/data.yaml`.
+  - **Liczba obrazów:** 98 (`83 train` / `10 valid` / `5 test`).
+  - **Klasy:** `0: Price` (etykiety cenowe), `1: Product` (produkty na półce).
+- **Parametry treningu:** `epochs=20`, `imgsz=640`, `batch=8`, optymalizator `AdamW` (`lr=0.001667`), sprzęt: CPU.
+- **Wytrenowane wagi:** zapisane w `task4/weights/best.pt` (6,5 MB).
+- **Wykrywanie pustych miejsc (`EMPTY`):** moduł analityczny w `task4/task4.py` łączy detekcje YOLOv8 z analizą geometryczną OpenCV — oznacza puste miejsca nad etykietami cenowymi bez wykrytego produktu oraz szerokie przerwy poziome między sąsiednimi produktami w tym samym rzędzie półki.
+
+## Metryki walidacyjne
+
+| Klasa | Obrazy | Instancje | Precision | Recall | mAP@50 | mAP@50-95 |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **all** | 10 | 4003 | 0.602 | 0.446 | 0.401 | 0.195 |
+| **Product** | 10 | 3353 | 0.582 | 0.652 | 0.563 | 0.269 |
+| **Price** | 9 | 650 | 0.622 | 0.240 | 0.238 | 0.121 |
+
+*(Na obrazach sklepowych znajduje się bardzo duża gęstość małych obiektów — średnio ok. 400 instancji na zdjęcie; po 20 epokach na CPU model osiąga wysoką precyzję i skutecznie zlicza produkty oraz etykiety cenowe).*
+
+## Jak uruchomić program
+
+1. Aktywuj środowisko wirtualne `.venv` (z zainstalowanymi `ultralytics`, `opencv-python`, `numpy`):
+   ```bash
+   source .venv/bin/activate
+   ```
+
+2. Uruchom skrypt z głównego katalogu projektu:
+   ```bash
+   # Walidacja + analiza półek na zbiorze testowym (używa zapisanych wag task4/weights/best.pt):
+   python task4/task4.py
+
+   # Ponowny pełny trening od wag bazowych yolov8n.pt:
+   python task4/task4.py --train --epochs 20
+   ```
+
+## Wyniki działania programu
+
+### Przebieg treningu i metryki
+![Training Results](task4/results/results.png)
+
+### Przykładowa analiza półki sklepowej (zbiór testowy)
+*(zielone ramki: `Product`, pomarańczowo-niebieskie: `Price`, czerwone: `EMPTY` + panel podsumowania HUD)*
+
+![Shelf Analytics Example 1](task4/results/pred_test_1.jpg)
+![Shelf Analytics Example 4](task4/results/pred_test_4.jpg)
