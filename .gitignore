@@ -2,3 +2,4 @@
 *.pt
 !task4/weights/best.pt
 runs/
+task4/runs/

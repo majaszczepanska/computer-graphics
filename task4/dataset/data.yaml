@@ -8,7 +8,6 @@ roboflow:
   url: https://universe.roboflow.com/road-sign-detection-skx8o/supermarket-shelf-detection/dataset/1
   version: 1
   workspace: road-sign-detection-skx8o
-path: .
 train: train/images
 val: valid/images
 test: test/images
