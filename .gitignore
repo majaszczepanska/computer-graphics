@@ -1,2 +1,4 @@
 .venv/
 *.pt
+!task4/weights/best.pt
+runs/
